@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 
 from app.config import get_settings
 from app.database import engine, Base
@@ -30,6 +31,29 @@ def build_cors_headers(origin: str | None) -> dict[str, str]:
             "Vary": "Origin",
         }
     return {}
+
+
+def ensure_schema_compatibility() -> None:
+    """Apply small additive schema fixes for existing databases."""
+    statements = [
+        """
+        ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS manager_id UUID NULL REFERENCES users(id)
+        """,
+        """
+        ALTER TABLE approval_steps
+        ADD COLUMN IF NOT EXISTS source VARCHAR(20) NOT NULL DEFAULT 'rule'
+        """,
+        """
+        UPDATE approval_steps
+        SET source = 'rule'
+        WHERE source IS NULL
+        """,
+    ]
+
+    with engine.begin() as connection:
+        for statement in statements:
+            connection.execute(text(statement))
 
 
 def create_app() -> FastAPI:
@@ -77,6 +101,7 @@ def create_app() -> FastAPI:
     async def startup():
         logger.info("Initializing database metadata...")
         try:
+            ensure_schema_compatibility()
             Base.metadata.create_all(bind=engine)
             logger.info("Database tables verified successfully")
         except Exception:
