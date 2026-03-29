@@ -7,20 +7,31 @@ import { HiOutlineCurrencyRupee } from 'react-icons/hi';
 export default function SignUp() {
   const { register } = useAuth();
   const [form, setForm] = useState({
-    company_name: '', admin_name: '', email: '', password: '', confirm_password: '', base_currency: 'INR'
+    company_name: '',
+    admin_name: '',
+    email: '',
+    password: '',
+    confirm_password: '',
+    base_currency: 'INR',
   });
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (form.password !== form.confirm_password) { toast.error('Passwords do not match'); return; }
+    if (form.password !== form.confirm_password) {
+      toast.error('Passwords do not match');
+      return;
+    }
+
     setLoading(true);
     try {
       await register(form);
       toast.success('Company registered!');
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Registration failed');
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -31,10 +42,16 @@ export default function SignUp() {
       <div className="auth-container">
         <div className="auth-card">
           <div className="auth-logo">
+<<<<<<< HEAD
             <div className="logo-icon"><HiOutlineCurrencyRupee /></div>
             <h2>Create Your Company</h2>
             <p>Set up your reimbursement workspace</p>
-          </div>
+=======
+            <div className="logo-icon">RZ</div>
+            <h2>Create Your Reimburze Workspace</h2>
+            <p>Set up your company with the Odoo palette</p>
+>>>>>>> 92f327561f3d5898a40c4fa277f5c9a426db665b
+          </div >
 
           <form onSubmit={handleSubmit}>
             <div className="form-group">
@@ -52,11 +69,11 @@ export default function SignUp() {
             <div className="form-row">
               <div className="form-group">
                 <label>Password</label>
-                <input className="form-control" type="password" value={form.password} onChange={set('password')} required placeholder="••••••••" />
+                <input className="form-control" type="password" value={form.password} onChange={set('password')} required placeholder="Password" />
               </div>
               <div className="form-group">
                 <label>Confirm Password</label>
-                <input className="form-control" type="password" value={form.confirm_password} onChange={set('confirm_password')} required placeholder="••••••••" />
+                <input className="form-control" type="password" value={form.confirm_password} onChange={set('confirm_password')} required placeholder="Confirm password" />
               </div>
             </div>
             <div className="form-group">
@@ -79,8 +96,8 @@ export default function SignUp() {
           <div className="auth-footer">
             Already have an account? <Link to="/signin">Sign In</Link>
           </div>
-        </div>
-      </div>
-    </div>
+        </div >
+      </div >
+    </div >
   );
 }

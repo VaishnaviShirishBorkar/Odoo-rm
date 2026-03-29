@@ -17,7 +17,9 @@ export default function SignIn() {
       await login(email, password);
     } catch (err) {
       toast.error(err.response?.data?.detail || 'Login failed');
-    } finally { setLoading(false); }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -26,10 +28,16 @@ export default function SignIn() {
       <div className="auth-container">
         <div className="auth-card">
           <div className="auth-logo">
+<<<<<<< HEAD
             <div className="logo-icon"><HiOutlineCurrencyRupee /></div>
             <h2>Welcome Back</h2>
             <p>Sign in to your reimbursement account</p>
-          </div>
+=======
+            <div className="logo-icon">RZ</div>
+            <h2>Welcome to Reimburze</h2>
+            <p>Sign in to your Odoo-colored reimbursement workspace</p>
+>>>>>>> 92f327561f3d5898a40c4fa277f5c9a426db665b
+          </div >
 
           <form onSubmit={handleSubmit}>
             <div className="form-group">
@@ -38,7 +46,7 @@ export default function SignIn() {
             </div>
             <div className="form-group">
               <label>Password</label>
-              <input className="form-control" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="••••••••" />
+              <input className="form-control" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required placeholder="Password" />
             </div>
             <div style={{ textAlign: 'right', marginBottom: '16px' }}>
               <Link to="/forgot-password" style={{ fontSize: '0.82rem' }}>Forgot Password?</Link>
@@ -49,10 +57,10 @@ export default function SignIn() {
           </form>
 
           <div className="auth-footer">
-            New company? <Link to="/signup">Register Here</Link>
+            New company? <Link to="/signup">Create a Reimburze workspace</Link>
           </div>
-        </div>
-      </div>
-    </div>
+        </div >
+      </div >
+    </div >
   );
 }
