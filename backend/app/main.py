@@ -63,13 +63,13 @@ def create_app() -> FastAPI:
         version="1.0.0"
     )
 
-    # ✅ IMPORTANT: use clean origins (no duplicates needed)
+    # IMPORTANT: use clean origins (no duplicates needed)
     origins = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ]
 
-    # ✅ CORS middleware (KEEP THIS AT TOP)
+    # CORS middleware (KEEP THIS AT TOP)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=origins,
@@ -79,7 +79,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
-    # ✅ TEST ROUTE (VERY IMPORTANT FOR DEBUGGING)
+    # TEST ROUTE (FOR DEBUGGING)
     @app.post("/api/test")
     async def test():
         return {"message": "CORS working"}

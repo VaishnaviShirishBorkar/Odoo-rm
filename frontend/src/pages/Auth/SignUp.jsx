@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import toast, { Toaster } from 'react-hot-toast';
+import { HiOutlineCurrencyRupee } from 'react-icons/hi';
 
 export default function SignUp() {
   const { register } = useAuth();
@@ -30,7 +31,7 @@ export default function SignUp() {
       <div className="auth-container">
         <div className="auth-card">
           <div className="auth-logo">
-            <div className="logo-icon">💰</div>
+            <div className="logo-icon"><HiOutlineCurrencyRupee /></div>
             <h2>Create Your Company</h2>
             <p>Set up your reimbursement workspace</p>
           </div>

@@ -49,9 +49,9 @@ def delete_user(user_id: str, db: Session = Depends(get_db),
     return service.deactivate_user(user_id=user_id, company_id=current_user.company_id)
 
 
-@router.post("/{user_id}/resend-password")
-def resend_password(user_id: str, db: Session = Depends(get_db),
+@router.post("/{user_id}/resend-invite")
+def resend_invite(user_id: str, db: Session = Depends(get_db),
                     current_user=Depends(get_current_user)):
     check_role(current_user, UserRole.ADMIN)
     service = UserService(db)
-    return service.resend_password(user_id=user_id, company_id=current_user.company_id)
+    return service.resend_invite(user_id=user_id, company_id=current_user.company_id)

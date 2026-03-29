@@ -9,7 +9,6 @@ logger = logging.getLogger(__name__)
 
 
 class EmailService:
-    """SMTP email sender for account and status notifications."""
 
     def __init__(self):
         self.smtp_host = settings.SMTP_HOST
@@ -18,13 +17,25 @@ class EmailService:
         self.smtp_password = settings.SMTP_PASSWORD
         self.from_email = settings.SMTP_FROM or settings.SMTP_USER
 
-    def send_password_email(self, to_email: str, name: str, password: str):
-        subject = "Your Reimbursement System Account"
+    def send_invite_email(self, to_email: str, name: str, invite_url: str):
+        subject = "Set Up Your Reimbursement System Account"
         body = (
             f"Hello {name},\n\n"
-            "Your account has been created.\n"
-            f"Your temporary password is: {password}\n\n"
-            "Please change it after logging in."
+            "Your account has been created on the Reimbursement Management System.\n\n"
+            "Please click the link below to set your password and activate your account:\n\n"
+            f"{invite_url}\n\n"
+            "This link will expire in 24 hours.\n\n"
+            "If you did not expect this email, please ignore it."
+        )
+        self._send(to_email, subject, body)
+
+    def send_otp_email(self, to_email: str, name: str, otp: str):
+        subject = "Your Login Verification Code"
+        body = (
+            f"Hello {name},\n\n"
+            f"Your verification code is: {otp}\n\n"
+            "This code will expire in 5 minutes.\n\n"
+            "If you did not attempt to log in, please secure your account immediately."
         )
         self._send(to_email, subject, body)
 

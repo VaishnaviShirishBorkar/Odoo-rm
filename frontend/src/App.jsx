@@ -7,6 +7,8 @@ import MainLayout from './components/Layout/MainLayout';
 import SignUp from './pages/Auth/SignUp';
 import SignIn from './pages/Auth/SignIn';
 import ForgotPassword from './pages/Auth/ForgotPassword';
+import SetupAccount from './pages/Auth/SetupAccount';
+import VerifyOTP from './pages/Auth/VerifyOTP';
 
 // Employee
 import Dashboard from './pages/Employee/Dashboard';
@@ -32,6 +34,8 @@ export default function App() {
           <Route path="/signup" element={<SignUp />} />
           <Route path="/signin" element={<SignIn />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/setup-account" element={<SetupAccount />} />
+          <Route path="/verify-otp" element={<VerifyOTP />} />
 
           {/* Protected Routes */}
           <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>

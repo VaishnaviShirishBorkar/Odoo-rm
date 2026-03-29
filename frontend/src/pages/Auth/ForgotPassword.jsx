@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { forgotPassword } from '../../api/authApi';
 import toast, { Toaster } from 'react-hot-toast';
+import { HiOutlineKey } from 'react-icons/hi';
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('');
@@ -29,7 +30,7 @@ export default function ForgotPassword() {
       <div className="auth-container">
         <div className="auth-card">
           <div className="auth-logo">
-            <div className="logo-icon">🔑</div>
+            <div className="logo-icon"><HiOutlineKey /></div>
             <h2>Reset Password</h2>
             <p>Enter your email to receive a new password</p>
           </div>

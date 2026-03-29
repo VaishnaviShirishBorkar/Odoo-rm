@@ -25,6 +25,14 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     const res = await signinApi({ email, password });
     const data = res.data;
+
+    if (data.requires_otp) {
+      navigate('/verify-otp', {
+        state: { email, sessionToken: data.session_token }
+      });
+      return;
+    }
+
     localStorage.setItem('access_token', data.access_token);
     localStorage.setItem('refresh_token', data.refresh_token);
     localStorage.setItem('user', JSON.stringify(data.user));

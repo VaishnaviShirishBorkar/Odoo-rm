@@ -4,7 +4,7 @@ import {
   HiOutlineViewGrid, HiOutlineDocumentAdd, HiOutlineClipboardCheck,
   HiOutlineUsers, HiOutlineCog, HiOutlineLogout,
   HiOutlineDocumentReport, HiOutlineClipboardList,
-  HiOutlineDesktopComputer, HiOutlineChartBar
+  HiOutlineDesktopComputer, HiOutlineChartBar, HiOutlineCurrencyRupee
 } from 'react-icons/hi';
 
 const navByRole = {
@@ -46,7 +46,7 @@ export default function MainLayout() {
     <div className="app-layout">
       <aside className="sidebar">
         <div className="sidebar-logo">
-          <div className="sidebar-logo-icon">💰</div>
+          <div className="sidebar-logo-icon"><HiOutlineCurrencyRupee /></div>
           <div>
             <h1>ReimburseFlow</h1>
             <span>{user?.company_name}</span>

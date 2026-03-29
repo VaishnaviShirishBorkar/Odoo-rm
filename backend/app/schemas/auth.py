@@ -26,6 +26,18 @@ class ChangePasswordRequest(BaseModel):
     confirm_password: str
 
 
+class SetupAccountRequest(BaseModel):
+    token: str
+    password: str
+    confirm_password: str
+
+
+class VerifyOTPRequest(BaseModel):
+    email: EmailStr
+    otp: str
+    session_token: str
+
+
 class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str

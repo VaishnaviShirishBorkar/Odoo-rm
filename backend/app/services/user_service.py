@@ -1,14 +1,18 @@
 import logging
+from datetime import datetime, timedelta
 from uuid import UUID
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 from app.repositories.user_repository import UserRepository
 from app.models.user import UserRole
-from app.utils.security import hash_password, generate_random_password
+from app.models.invite_token import InviteToken
+from app.utils.security import hash_password, generate_invite_token
 from app.services.email_service import EmailService
 from app.services.hierarchy_service import HierarchyService
 
 logger = logging.getLogger(__name__)
+
+FRONTEND_URL = "http://localhost:5173"
 
 
 class UserService:
@@ -23,8 +27,8 @@ class UserService:
         if existing:
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="User with this email already exists in your company")
 
-        password = generate_random_password()
-        hashed = hash_password(password)
+        # Create user with placeholder password; they will set their own via invite link
+        placeholder_hash = hash_password(generate_invite_token())
         user_role = UserRole(role) if role in [r.value for r in UserRole] else UserRole.EMPLOYEE
         resolved_manager_id = self._normalize_manager_id(manager_id)
         root_user = self.user_repo.get_root_user(company_id)
@@ -39,17 +43,29 @@ class UserService:
                 company_id=company_id,
                 name=name,
                 email=email,
-                hashed_password=hashed,
+                hashed_password=placeholder_hash,
                 role=user_role,
                 manager_id=resolved_manager_id,
                 commit=False
             )
             manager = self.hierarchy_service.validate_manager_assignment(user, resolved_manager_id)
-            self.db.commit()
-            self.db.refresh(user)
+            self.db.flush()
         except Exception:
             self.db.rollback()
             raise
+
+        # Generate invite token
+        token_str = generate_invite_token()
+        invite = InviteToken(
+            user_id=user.id,
+            token=token_str,
+            expires_at=datetime.utcnow() + timedelta(hours=24)
+        )
+        self.db.add(invite)
+        self.db.commit()
+        self.db.refresh(user)
+
+        invite_url = f"{FRONTEND_URL}/setup-account?token={token_str}"
 
         response = {
             "user": {
@@ -65,18 +81,18 @@ class UserService:
         }
 
         try:
-            self.email_service.send_password_email(user.email, user.name, password)
+            self.email_service.send_invite_email(user.email, user.name, invite_url)
             response.update({
-                "message": "User created and password email sent",
+                "message": "User created and invite email sent",
                 "email_sent": True
             })
         except Exception as exc:
-            logger.exception("Password email failed for user %s", user.email)
+            logger.exception("Invite email failed for user %s", user.email)
             response.update({
-                "message": "User created, but the password email could not be sent",
+                "message": "User created, but the invite email could not be sent",
                 "email_sent": False,
                 "email_error": str(exc),
-                "generated_password": password
+                "invite_url": invite_url
             })
 
         return response
@@ -144,26 +160,40 @@ class UserService:
         self.user_repo.deactivate(user)
         return {"message": "User deactivated successfully"}
 
-    def resend_password(self, user_id, company_id):
+    def resend_invite(self, user_id, company_id):
         user = self.user_repo.get_by_id(user_id)
         if not user or str(user.company_id) != str(company_id):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
 
-        password = generate_random_password()
-        hashed = hash_password(password)
-        self.user_repo.update(user, hashed_password=hashed)
+        # Invalidate old tokens for this user
+        self.db.query(InviteToken).filter(
+            InviteToken.user_id == user.id,
+            InviteToken.used == False
+        ).update({"used": True})
+
+        # Generate new invite token
+        token_str = generate_invite_token()
+        invite = InviteToken(
+            user_id=user.id,
+            token=token_str,
+            expires_at=datetime.utcnow() + timedelta(hours=24)
+        )
+        self.db.add(invite)
+        self.db.commit()
+
+        invite_url = f"{FRONTEND_URL}/setup-account?token={token_str}"
 
         try:
-            self.email_service.send_password_email(user.email, user.name, password)
+            self.email_service.send_invite_email(user.email, user.name, invite_url)
             return {
-                "message": "New password generated and emailed",
+                "message": "New invite link generated and emailed",
                 "email_sent": True
             }
         except Exception as exc:
-            logger.exception("Password resend failed for user %s", user.email)
+            logger.exception("Invite resend failed for user %s", user.email)
             return {
-                "message": "New password generated, but the email could not be sent",
+                "message": "New invite link generated, but the email could not be sent",
                 "email_sent": False,
                 "email_error": str(exc),
-                "generated_password": password
+                "invite_url": invite_url
             }

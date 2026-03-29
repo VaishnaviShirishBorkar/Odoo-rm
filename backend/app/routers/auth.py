@@ -1,7 +1,10 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.schemas.auth import CompanySignupRequest, SigninRequest, ForgotPasswordRequest, ChangePasswordRequest
+from app.schemas.auth import (
+    CompanySignupRequest, SigninRequest, ForgotPasswordRequest,
+    ChangePasswordRequest, SetupAccountRequest, VerifyOTPRequest,
+)
 from app.services.auth_service import AuthService
 from app.dependencies import get_current_user
 
@@ -25,6 +28,18 @@ def signup(data: CompanySignupRequest, db: Session = Depends(get_db)):
 def signin(data: SigninRequest, db: Session = Depends(get_db)):
     service = AuthService(db)
     return service.signin(email=data.email, password=data.password)
+
+
+@router.post("/verify-otp")
+def verify_otp(data: VerifyOTPRequest, db: Session = Depends(get_db)):
+    service = AuthService(db)
+    return service.verify_otp(email=data.email, otp=data.otp, session_token=data.session_token)
+
+
+@router.post("/setup-account")
+def setup_account(data: SetupAccountRequest, db: Session = Depends(get_db)):
+    service = AuthService(db)
+    return service.setup_account(token=data.token, password=data.password, confirm_password=data.confirm_password)
 
 
 @router.post("/forgot-password")

@@ -16,8 +16,8 @@ function ExpenseDetailModal({ expense, onClose }) {
     <div className="modal-overlay" onClick={onClose}>
       <div className="modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 600 }}>
         <div className="modal-header">
-          <h3>Expense Detail</h3>
-          <button className="btn btn-sm btn-secondary" onClick={onClose}>✕</button>
+          <h3>Expense #{expense.id.slice(0, 8)}</h3>
+          <button type="button" className="btn btn-sm btn-secondary" onClick={onClose}>&times;</button>
         </div>
         <div className="modal-body">
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>

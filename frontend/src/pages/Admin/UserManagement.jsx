@@ -4,7 +4,7 @@ import {
   createUser,
   updateUser,
   deleteUser,
-  resendPassword,
+  resendInvite,
 } from "../../api/userApi";
 import { getEmployeeSummary } from "../../api/adminApi";
 import { HiOutlinePlus, HiOutlineKey, HiOutlineTrash, HiOutlineCheckCircle } from "react-icons/hi";
@@ -91,19 +91,17 @@ export default function UserManagement() {
 
   const handleResend = async (userId) => {
     try {
-      const res = await resendPassword(userId);
+      const res = await resendInvite(userId);
       if (res.data.email_sent) {
-        toast.success(res.data.message || "New password emailed", { duration: 10000 });
+        toast.success(res.data.message || "New invite emailed", { duration: 10000 });
       } else {
         toast.error(
-          `${res.data.message || "Email failed"}${
-            res.data.generated_password ? `. Temp password: ${res.data.generated_password}` : ""
-          }`,
+          `${res.data.message || "Email failed"}`,
           { duration: 12000 }
         );
       }
     } catch {
-      toast.error("Failed to resend password");
+      toast.error("Failed to resend invite");
     }
   };
 
@@ -240,7 +238,7 @@ export default function UserManagement() {
                             <button
                               className="btn btn-sm btn-secondary"
                               onClick={() => handleResend(u.id)}
-                              title="Resend Password"
+                              title="Resend Invite"
                             >
                               <HiOutlineKey />
                             </button>
@@ -278,7 +276,7 @@ export default function UserManagement() {
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h3>Add New User</h3>
-              <button className="btn btn-sm btn-secondary" onClick={() => setShowModal(false)}>✕</button>
+              <button type="button" className="btn btn-sm btn-secondary" onClick={() => setShowModal(false)}>&times;</button>
             </div>
             <div className="modal-body">
               <form onSubmit={handleCreate}>

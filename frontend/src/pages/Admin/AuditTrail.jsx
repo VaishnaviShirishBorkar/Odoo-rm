@@ -1,18 +1,23 @@
 import { useState, useEffect, useCallback } from 'react';
-import { HiOutlineSearch, HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi';
+import {
+  HiOutlineSearch, HiOutlineChevronLeft, HiOutlineChevronRight,
+  HiOutlineDocumentAdd, HiOutlinePencilAlt, HiOutlinePaperAirplane,
+  HiOutlineCheckCircle, HiOutlineLightningBolt, HiOutlineXCircle, 
+  HiOutlineFastForward, HiOutlineClipboardList, HiOutlineTag
+} from 'react-icons/hi';
 import { getAuditTrail } from '../../api/adminApi';
 import toast, { Toaster } from 'react-hot-toast';
 
 const ACTION_OPTIONS = ['', 'CREATED', 'UPDATED', 'SUBMITTED', 'APPROVED', 'REJECTED', 'AUTO_APPROVED', 'SKIPPED'];
 
 const ACTION_META = {
-  CREATED:      { color: 'var(--info)',    dot: '📄', label: 'Created' },
-  UPDATED:      { color: 'var(--info)',    dot: '✏️', label: 'Updated' },
-  SUBMITTED:    { color: '#017E84',        dot: '📤', label: 'Submitted' },
-  APPROVED:     { color: 'var(--success)', dot: '✅', label: 'Approved' },
-  AUTO_APPROVED:{ color: 'var(--success)', dot: '⚡', label: 'Auto-Approved' },
-  REJECTED:     { color: 'var(--danger)',  dot: '❌', label: 'Rejected' },
-  SKIPPED:      { color: 'var(--text-muted)', dot: '⏭️', label: 'Skipped' },
+  CREATED:      { color: 'var(--info)',    dot: <HiOutlineDocumentAdd />, label: 'Created' },
+  UPDATED:      { color: 'var(--info)',    dot: <HiOutlinePencilAlt />, label: 'Updated' },
+  SUBMITTED:    { color: '#017E84',        dot: <HiOutlinePaperAirplane />, label: 'Submitted' },
+  APPROVED:     { color: 'var(--success)', dot: <HiOutlineCheckCircle />, label: 'Approved' },
+  AUTO_APPROVED:{ color: 'var(--success)', dot: <HiOutlineLightningBolt />, label: 'Auto-Approved' },
+  REJECTED:     { color: 'var(--danger)',  dot: <HiOutlineXCircle />, label: 'Rejected' },
+  SKIPPED:      { color: 'var(--text-muted)', dot: <HiOutlineFastForward />, label: 'Skipped' },
 };
 
 const relTime = (ts) => {
@@ -116,7 +121,7 @@ export default function AuditTrail() {
             {loading ? (
               <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)' }}>Loading…</div>
             ) : data.items.length === 0 ? (
-              <div className="empty-state"><div className="icon">📋</div><h4>No audit events</h4><p>Activity will appear here</p></div>
+              <div className="empty-state"><div className="icon" style={{ fontSize: '2rem' }}><HiOutlineClipboardList /></div><h4>No audit events</h4><p>Activity will appear here</p></div>
             ) : (
               <div className="audit-timeline">
                 {data.items.map((log, idx) => {
@@ -176,9 +181,11 @@ export default function AuditTrail() {
                             borderRadius: 6,
                             fontSize: '0.78rem',
                             color: 'var(--text-secondary)',
-                            display: 'inline-block',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px'
                           }}>
-                            📌 {log.expense_title}
+                            <HiOutlineTag /> {log.expense_title}
                           </div>
                         )}
 
