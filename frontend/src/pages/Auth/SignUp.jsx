@@ -42,15 +42,9 @@ export default function SignUp() {
       <div className="auth-container">
         <div className="auth-card">
           <div className="auth-logo">
-<<<<<<< HEAD
             <div className="logo-icon"><HiOutlineCurrencyRupee /></div>
             <h2>Create Your Company</h2>
             <p>Set up your reimbursement workspace</p>
-=======
-            <div className="logo-icon">RZ</div>
-            <h2>Create Your Reimburze Workspace</h2>
-            <p>Set up your company with the Odoo palette</p>
->>>>>>> 92f327561f3d5898a40c4fa277f5c9a426db665b
           </div >
 
           <form onSubmit={handleSubmit}>

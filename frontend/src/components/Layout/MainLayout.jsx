@@ -1,19 +1,10 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
-<<<<<<< HEAD
   HiOutlineViewGrid, HiOutlineDocumentAdd, HiOutlineClipboardCheck,
   HiOutlineUsers, HiOutlineCog, HiOutlineLogout,
   HiOutlineDocumentReport, HiOutlineClipboardList,
   HiOutlineDesktopComputer, HiOutlineChartBar, HiOutlineCurrencyRupee
-=======
-  HiOutlineViewGrid,
-  HiOutlineDocumentAdd,
-  HiOutlineClipboardCheck,
-  HiOutlineUsers,
-  HiOutlineCog,
-  HiOutlineLogout,
->>>>>>> 92f327561f3d5898a40c4fa277f5c9a426db665b
 } from 'react-icons/hi';
 
 const navByRole = {
@@ -55,11 +46,7 @@ export default function MainLayout() {
     <div className="app-layout">
       <aside className="sidebar">
         <div className="sidebar-logo">
-<<<<<<< HEAD
           <div className="sidebar-logo-icon"><HiOutlineCurrencyRupee /></div>
-=======
-          <div className="sidebar-logo-icon">RZ</div>
->>>>>>> 92f327561f3d5898a40c4fa277f5c9a426db665b
           <div>
             <h1>Reimburze</h1>
             <span>{user?.company_name}</span>
