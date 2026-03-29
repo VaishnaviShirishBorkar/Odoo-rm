@@ -1,6 +1,13 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { HiOutlineViewGrid, HiOutlineDocumentAdd, HiOutlineClipboardCheck, HiOutlineUsers, HiOutlineCog, HiOutlineLogout } from 'react-icons/hi';
+import {
+  HiOutlineViewGrid,
+  HiOutlineDocumentAdd,
+  HiOutlineClipboardCheck,
+  HiOutlineUsers,
+  HiOutlineCog,
+  HiOutlineLogout,
+} from 'react-icons/hi';
 
 const navByRole = {
   employee: [
@@ -29,9 +36,9 @@ export default function MainLayout() {
     <div className="app-layout">
       <aside className="sidebar">
         <div className="sidebar-logo">
-          <div className="sidebar-logo-icon">💰</div>
+          <div className="sidebar-logo-icon">RZ</div>
           <div>
-            <h1>ReimburseFlow</h1>
+            <h1>Reimburze</h1>
             <span>{user?.company_name}</span>
           </div>
         </div>
