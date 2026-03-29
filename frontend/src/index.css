@@ -803,3 +803,55 @@ textarea.form-control {
   .form-row { grid-template-columns: 1fr; }
   .stats-grid { grid-template-columns: 1fr 1fr; }
 }
+
+/* ===== ADMIN DASHBOARD ===== */
+
+/* Spinner */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.admin-spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--border);
+  border-top-color: var(--odoo-primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* Quick nav cards */
+.quick-nav-card {
+  transition: var(--transition);
+}
+.quick-nav-card:hover {
+  border-color: var(--border-hover);
+  box-shadow: var(--shadow-glow);
+  transform: translateY(-3px);
+}
+
+/* Sidebar section labels */
+.sidebar-section-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  padding: 10px 14px 4px;
+}
+
+/* Recharts overrides */
+.recharts-tooltip-cursor { fill: rgba(255,255,255,0.03) !important; }
+.recharts-default-tooltip {
+  background: var(--bg-secondary) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+}
+
+/* Audit timeline */
+.audit-timeline { padding: 0; }
+
+/* Health badge glow pulse */
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 4px currentColor; }
+  50%       { box-shadow: 0 0 10px currentColor; }
+}

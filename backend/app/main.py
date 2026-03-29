@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -7,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
 from app.database import engine, Base
+from app import models  # noqa: F401
 from app.routers import auth, users, expenses, approvals, admin, ocr
 
 settings = get_settings()
@@ -16,6 +18,18 @@ logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 logger = logging.getLogger(__name__)
+
+LOCAL_ORIGIN_PATTERN = re.compile(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$")
+
+
+def build_cors_headers(origin: str | None) -> dict[str, str]:
+    if origin and LOCAL_ORIGIN_PATTERN.match(origin):
+        return {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Credentials": "true",
+            "Vary": "Origin",
+        }
+    return {}
 
 
 def create_app() -> FastAPI:
@@ -34,9 +48,10 @@ def create_app() -> FastAPI:
     # ✅ CORS middleware (KEEP THIS AT TOP)
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["http://localhost:5173"],
+        allow_origins=origins,
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
         allow_credentials=True,
-        allow_methods=["*"],   # simpler and safer
+        allow_methods=["*"],
         allow_headers=["*"],
     )
 
@@ -60,16 +75,20 @@ def create_app() -> FastAPI:
 
     @app.on_event("startup")
     async def startup():
-        logger.info("Connecting to configured Postgres database...")
-        Base.metadata.create_all(bind=engine)
-        logger.info("Database tables verified successfully")
+        logger.info("Initializing database metadata...")
+        try:
+            Base.metadata.create_all(bind=engine)
+            logger.info("Database tables verified successfully")
+        except Exception:
+            logger.exception("Database initialization failed during startup")
 
     @app.exception_handler(Exception)
     async def global_exception_handler(request: Request, exc: Exception):
         logger.error(f"Unhandled error: {exc}", exc_info=True)
         return JSONResponse(
             status_code=500,
-            content={"detail": "Internal server error"}
+            content={"detail": "Internal server error"},
+            headers=build_cors_headers(request.headers.get("origin")),
         )
 
     @app.get("/api/health")

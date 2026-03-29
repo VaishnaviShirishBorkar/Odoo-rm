@@ -50,7 +50,7 @@ export function AuthProvider({ children }) {
 
   const redirectByRole = (role) => {
     switch (role) {
-      case 'admin': navigate('/admin/users'); break;
+      case 'admin': navigate('/admin/dashboard'); break;
       case 'manager': navigate('/approvals'); break;
       default: navigate('/dashboard'); break;
     }

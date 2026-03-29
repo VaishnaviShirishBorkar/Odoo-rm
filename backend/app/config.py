@@ -1,9 +1,18 @@
+from pathlib import Path
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from functools import lru_cache
 
 
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=BASE_DIR / ".env",
+        case_sensitive=True,
+    )
+
     DATABASE_URL: str = Field(..., min_length=1)
 
     JWT_SECRET_KEY: str = "dev-secret-key"
@@ -25,10 +34,6 @@ class Settings(BaseSettings):
     SMTP_FROM: str = "noreply@reimbursement.app"
 
     UPLOAD_DIR: str = "./uploads"
-
-    class Config:
-        env_file = ".env"
-        case_sensitive = True
 
 
 @lru_cache()
