@@ -32,11 +32,7 @@ export default function ForgotPassword() {
       <div className="auth-container">
         <div className="auth-card">
           <div className="auth-logo">
-<<<<<<< HEAD
             <div className="logo-icon"><HiOutlineKey /></div>
-=======
-            <div className="logo-icon">RZ</div>
->>>>>>> 92f327561f3d5898a40c4fa277f5c9a426db665b
             <h2>Reset Password</h2>
             <p>Enter your email to receive a new password</p>
           </div>
