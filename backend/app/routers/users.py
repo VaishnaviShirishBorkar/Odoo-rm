@@ -26,7 +26,9 @@ def create_user(data: CreateUserRequest, db: Session = Depends(get_db),
         company_id=current_user.company_id,
         name=data.name,
         email=data.email,
-        role=data.role
+        role=data.role,
+        manager_id=data.manager_id,
+        creator_id=current_user.id
     )
 
 
@@ -35,13 +37,8 @@ def update_user(user_id: str, data: UpdateUserRequest, db: Session = Depends(get
                 current_user=Depends(get_current_user)):
     check_role(current_user, UserRole.ADMIN)
     service = UserService(db)
-    return service.update_user(
-        user_id=user_id,
-        company_id=current_user.company_id,
-        name=data.name,
-        role=data.role,
-        is_active=data.is_active
-    )
+    payload = data.model_dump(exclude_unset=True)
+    return service.update_user(user_id=user_id, company_id=current_user.company_id, **payload)
 
 
 @router.delete("/{user_id}")

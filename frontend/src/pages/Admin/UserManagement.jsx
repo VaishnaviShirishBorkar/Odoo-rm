@@ -22,9 +22,13 @@ export default function UserManagement() {
   const [summaryMap, setSummaryMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", role: "employee" });
+  const [form, setForm] = useState({ name: "", email: "", role: "employee", manager_id: "" });
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState("");
+
+  const hasRootUser = users.some((u) => !u.manager_id);
+  const managerOptions = users.filter((u) => u.is_active);
+  const managerRequired = hasRootUser;
 
   useEffect(() => {
     loadAll();
@@ -53,9 +57,18 @@ export default function UserManagement() {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (managerRequired && !form.manager_id) {
+      toast.error("Please assign a reporting manager");
+      return;
+    }
+
     setCreating(true);
     try {
-      const res = await createUser(form);
+      const payload = {
+        ...form,
+        manager_id: form.manager_id || null,
+      };
+      const res = await createUser(payload);
       if (res.data.email_sent) {
         toast.success(res.data.message || "User created and password emailed", { duration: 10000 });
       } else {
@@ -67,7 +80,7 @@ export default function UserManagement() {
         );
       }
       setShowModal(false);
-      setForm({ name: "", email: "", role: "employee" });
+      setForm({ name: "", email: "", role: "employee", manager_id: "" });
       loadAll();
     } catch (err) {
       toast.error(err.response?.data?.detail || "Failed to create user");
@@ -177,6 +190,7 @@ export default function UserManagement() {
                     <th>Name</th>
                     <th>Email</th>
                     <th>Role</th>
+                    <th>Reports To</th>
                     <th>Approved (INR)</th>
                     <th>Pending</th>
                     <th>Expenses</th>
@@ -202,6 +216,9 @@ export default function UserManagement() {
                             <option value="manager">Manager</option>
                             <option value="employee">Employee</option>
                           </select>
+                        </td>
+                        <td style={{ color: "var(--text-secondary)" }}>
+                          {u.manager_name || "Root user"}
                         </td>
                         <td style={{ fontWeight: 600, color: "var(--success)" }}>
                           {fmt(summary.approved_total)}
@@ -265,6 +282,11 @@ export default function UserManagement() {
             </div>
             <div className="modal-body">
               <form onSubmit={handleCreate}>
+                <p style={{ marginTop: 0, marginBottom: 16, color: "var(--text-muted)", fontSize: "0.9rem" }}>
+                  {managerRequired
+                    ? "Every new user must be assigned to a reporting manager."
+                    : "No root user exists yet, so you can leave reporting manager blank for the first top-level user."}
+                </p>
                 <div className="form-group">
                   <label>Full Name</label>
                   <input
@@ -296,6 +318,24 @@ export default function UserManagement() {
                     <option value="employee">Employee</option>
                     <option value="manager">Manager</option>
                     <option value="admin">Admin</option>
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label>Reporting Manager</label>
+                  <select
+                    className="form-control"
+                    value={form.manager_id}
+                    onChange={(e) => setForm({ ...form, manager_id: e.target.value })}
+                    required={managerRequired}
+                  >
+                    <option value="">
+                      {managerRequired ? "Select reporting manager" : "No manager (root user)"}
+                    </option>
+                    {managerOptions.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} ({u.role})
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="modal-footer" style={{ padding: 0, border: "none", marginTop: 16 }}>

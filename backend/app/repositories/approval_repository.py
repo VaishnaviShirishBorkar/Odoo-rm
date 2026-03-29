@@ -2,7 +2,7 @@ from typing import Optional, List
 from uuid import UUID
 from sqlalchemy.orm import Session, joinedload
 from app.models.approval_rule import ApprovalRule, ApprovalRuleApprover
-from app.models.approval_step import ApprovalStep, StepStatus
+from app.models.approval_step import ApprovalStep, ApprovalStepSource, StepStatus
 
 
 class ApprovalRepository:
@@ -72,17 +72,23 @@ class ApprovalRepository:
     # === Approval Steps (per-expense) ===
 
     def create_step(self, expense_id: UUID, approver_id: UUID, step_order: int,
-                    is_required: bool = True, is_active: bool = False) -> ApprovalStep:
+                    is_required: bool = True, is_active: bool = False,
+                    source: ApprovalStepSource = ApprovalStepSource.RULE,
+                    commit: bool = True) -> ApprovalStep:
         step = ApprovalStep(
             expense_id=expense_id,
             approver_id=approver_id,
             step_order=step_order,
+            source=source,
             is_required=is_required,
             is_active=is_active
         )
         self.db.add(step)
-        self.db.commit()
-        self.db.refresh(step)
+        if commit:
+            self.db.commit()
+            self.db.refresh(step)
+        else:
+            self.db.flush()
         return step
 
     def get_step_by_id(self, step_id: UUID) -> Optional[ApprovalStep]:
@@ -108,10 +114,13 @@ class ApprovalRepository:
             ApprovalStep.expense_id == expense_id
         ).order_by(ApprovalStep.step_order).all()
 
-    def update_step(self, step: ApprovalStep, **kwargs) -> ApprovalStep:
+    def update_step(self, step: ApprovalStep, commit: bool = True, **kwargs) -> ApprovalStep:
         for key, value in kwargs.items():
-            if hasattr(step, key) and value is not None:
+            if hasattr(step, key):
                 setattr(step, key, value)
-        self.db.commit()
-        self.db.refresh(step)
+        if commit:
+            self.db.commit()
+            self.db.refresh(step)
+        else:
+            self.db.flush()
         return step

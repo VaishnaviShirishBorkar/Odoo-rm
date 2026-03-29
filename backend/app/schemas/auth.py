@@ -38,6 +38,8 @@ class UserResponse(BaseModel):
     name: str
     email: str
     role: str
+    manager_id: Optional[str] = None
+    manager_name: Optional[str] = None
     company_id: str
     company_name: str
     base_currency: str

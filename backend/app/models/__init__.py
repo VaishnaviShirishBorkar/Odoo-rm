@@ -1,5 +1,5 @@
 from .approval_rule import ApprovalRule, ApprovalRuleApprover, ApprovalType
-from .approval_step import ApprovalStep, StepStatus
+from .approval_step import ApprovalStep, ApprovalStepSource, StepStatus
 from .audit_log import AuditLog
 from .company import Company
 from .expense import Expense, ExpenseStatus
@@ -9,6 +9,7 @@ __all__ = [
     "ApprovalRule",
     "ApprovalRuleApprover",
     "ApprovalStep",
+    "ApprovalStepSource",
     "ApprovalType",
     "AuditLog",
     "Company",

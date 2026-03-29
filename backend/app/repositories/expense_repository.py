@@ -43,15 +43,19 @@ class ExpenseRepository:
 
         return query.order_by(Expense.created_at.desc()).all()
 
-    def update(self, expense: Expense, **kwargs) -> Expense:
+    def update(self, expense: Expense, commit: bool = True, **kwargs) -> Expense:
         for key, value in kwargs.items():
-            if hasattr(expense, key) and value is not None:
+            if hasattr(expense, key):
                 setattr(expense, key, value)
-        self.db.commit()
-        self.db.refresh(expense)
+        if commit:
+            self.db.commit()
+            self.db.refresh(expense)
+        else:
+            self.db.flush()
         return expense
 
-    def add_audit_log(self, expense_id: UUID, actor_id: UUID, action: str, details: str = None) -> AuditLog:
+    def add_audit_log(self, expense_id: UUID, actor_id: UUID, action: str,
+                      details: str = None, commit: bool = True) -> AuditLog:
         log = AuditLog(
             expense_id=expense_id,
             actor_id=actor_id,
@@ -59,5 +63,8 @@ class ExpenseRepository:
             details=details
         )
         self.db.add(log)
-        self.db.commit()
+        if commit:
+            self.db.commit()
+        else:
+            self.db.flush()
         return log

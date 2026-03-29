@@ -14,6 +14,11 @@ class StepStatus(str, enum.Enum):
     SKIPPED = "skipped"
 
 
+class ApprovalStepSource(str, enum.Enum):
+    HIERARCHY = "hierarchy"
+    RULE = "rule"
+
+
 class ApprovalStep(Base):
     """Tracks individual approver decisions for a specific expense."""
     __tablename__ = "approval_steps"
@@ -22,6 +27,7 @@ class ApprovalStep(Base):
     expense_id = Column(UUID(as_uuid=True), ForeignKey("expenses.id"), nullable=False)
     approver_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     step_order = Column(Integer, nullable=False, default=0)
+    source = Column(String(20), nullable=False, default=ApprovalStepSource.RULE.value)
     is_required = Column(Boolean, default=True)
     status = Column(Enum(StepStatus), default=StepStatus.PENDING, nullable=False)
     is_active = Column(Boolean, default=False)

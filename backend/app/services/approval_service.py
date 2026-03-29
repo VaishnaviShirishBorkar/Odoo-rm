@@ -5,8 +5,9 @@ from app.repositories.approval_repository import ApprovalRepository
 from app.repositories.expense_repository import ExpenseRepository
 from app.repositories.user_repository import UserRepository
 from app.models.expense import ExpenseStatus
-from app.models.approval_step import StepStatus
+from app.models.approval_step import ApprovalStepSource, StepStatus
 from app.models.approval_rule import ApprovalType
+from app.services.hierarchy_service import HierarchyService
 
 
 class ApprovalService:
@@ -15,6 +16,7 @@ class ApprovalService:
         self.approval_repo = ApprovalRepository(db)
         self.expense_repo = ExpenseRepository(db)
         self.user_repo = UserRepository(db)
+        self.hierarchy_service = HierarchyService(db)
 
     # === Rule Management (Admin) ===
 
@@ -96,53 +98,76 @@ class ApprovalService:
         company = CompanyRepository(self.db).get_by_id(company_id)
         base_currency = company.base_currency if company else "INR"
 
+        converted_amount = float(expense.amount)
+        conversion_rate = 1.0
         if expense.currency.upper() != base_currency.upper():
             try:
                 result = currency_svc.convert(float(expense.amount), expense.currency, base_currency)
-                self.expense_repo.update(expense,
-                    converted_amount=result["converted_amount"],
-                    conversion_rate=result["rate"]
-                )
+                converted_amount = result["converted_amount"]
+                conversion_rate = result["rate"]
             except Exception:
-                self.expense_repo.update(expense, converted_amount=float(expense.amount), conversion_rate=1.0)
-        else:
-            self.expense_repo.update(expense, converted_amount=float(expense.amount), conversion_rate=1.0)
+                pass
 
-        # Load active approval rule
         rule = self.approval_repo.get_active_rule(company_id)
-        if not rule or not rule.approvers:
-            # No rule: auto-approve
-            self.expense_repo.update(expense, status=ExpenseStatus.APPROVED)
-            self.expense_repo.add_audit_log(expense.id, employee_id, "SUBMITTED", "Submitted")
-            self.expense_repo.add_audit_log(expense.id, employee_id, "AUTO_APPROVED", "No approval rule configured")
-            return {"message": "Expense auto-approved (no rules configured)", "status": "approved"}
+        workflow_type, hierarchy_steps, rule_steps = self._build_approval_plan(employee_id, rule)
 
-        # Create approval steps based on rule type
-        self.expense_repo.update(expense, status=ExpenseStatus.PENDING)
-        self.expense_repo.add_audit_log(expense.id, employee_id, "SUBMITTED", "Submitted for approval")
+        if not hierarchy_steps and not rule_steps:
+            self.expense_repo.update(
+                expense,
+                converted_amount=converted_amount,
+                conversion_rate=conversion_rate,
+                status=ExpenseStatus.APPROVED,
+                commit=False
+            )
+            self.expense_repo.add_audit_log(expense.id, employee_id, "SUBMITTED", "Submitted", commit=False)
+            self.expense_repo.add_audit_log(
+                expense.id,
+                employee_id,
+                "AUTO_APPROVED",
+                "No hierarchy manager or approval rule configured",
+                commit=False
+            )
+            self.db.commit()
+            return {"message": "Expense auto-approved (no approvers configured)", "status": "approved"}
 
-        sorted_approvers = sorted(rule.approvers, key=lambda a: a.step_order)
+        self.expense_repo.update(
+            expense,
+            converted_amount=converted_amount,
+            conversion_rate=conversion_rate,
+            status=ExpenseStatus.PENDING,
+            commit=False
+        )
+        self.expense_repo.add_audit_log(expense.id, employee_id, "SUBMITTED", "Submitted for approval", commit=False)
 
-        if rule.approval_type == ApprovalType.SEQUENTIAL:
-            for i, approver_config in enumerate(sorted_approvers):
-                self.approval_repo.create_step(
-                    expense_id=expense.id,
-                    approver_id=approver_config.approver_id,
-                    step_order=approver_config.step_order,
-                    is_required=approver_config.is_required,
-                    is_active=(i == 0)  # Only first step is active
-                )
-        else:
-            # Parallel or percentage: all active
-            for approver_config in sorted_approvers:
-                self.approval_repo.create_step(
-                    expense_id=expense.id,
-                    approver_id=approver_config.approver_id,
-                    step_order=approver_config.step_order,
-                    is_required=approver_config.is_required,
-                    is_active=True
-                )
+        for index, step_data in enumerate(hierarchy_steps):
+            self.approval_repo.create_step(
+                expense_id=expense.id,
+                approver_id=step_data["approver_id"],
+                step_order=index + 1,
+                is_required=True,
+                is_active=(index == 0),
+                source=ApprovalStepSource.HIERARCHY,
+                commit=False
+            )
 
+        rule_start_order = len(hierarchy_steps) + 1
+        rule_active = not hierarchy_steps
+        for index, step_data in enumerate(rule_steps):
+            is_active = False
+            if rule_active:
+                is_active = workflow_type != ApprovalType.SEQUENTIAL or index == 0
+
+            self.approval_repo.create_step(
+                expense_id=expense.id,
+                approver_id=step_data["approver_id"],
+                step_order=rule_start_order + index,
+                is_required=step_data["is_required"],
+                is_active=is_active,
+                source=ApprovalStepSource.RULE,
+                commit=False
+            )
+
+        self.db.commit()
         return {"message": "Expense submitted for approval", "status": "pending"}
 
     def get_pending_approvals(self, approver_id):
@@ -184,94 +209,150 @@ class ApprovalService:
         if not step.is_active:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Step not yet active")
 
-        self.approval_repo.update_step(step,
+        self.approval_repo.update_step(
+            step,
             status=decision,
             remarks=remarks,
             decided_at=datetime.utcnow(),
-            is_active=False
+            is_active=False,
+            commit=False
         )
 
         expense = step.expense
         action = "APPROVED" if decision == StepStatus.APPROVED else "REJECTED"
-        self.expense_repo.add_audit_log(expense.id, approver_id, action, remarks)
+        self.expense_repo.add_audit_log(expense.id, approver_id, action, remarks, commit=False)
 
-        # Evaluate workflow state
         self._evaluate_workflow(expense)
+        self.db.commit()
 
         updated_expense = self.expense_repo.get_by_id(expense.id)
         return {"message": f"Step {action.lower()}", "expense_status": updated_expense.status.value}
+
+    def _build_approval_plan(self, employee_id, rule):
+        hierarchy_chain = self.hierarchy_service.get_approval_chain(employee_id)
+        seen = set()
+        hierarchy_steps = []
+        rule_steps = []
+
+        for manager in hierarchy_chain:
+            manager_key = str(manager.id)
+            if manager_key in seen or not manager.is_active:
+                continue
+            seen.add(manager_key)
+            hierarchy_steps.append({
+                "approver_id": manager.id,
+                "is_required": True
+            })
+
+        if rule and rule.approvers:
+            for approver_config in sorted(rule.approvers, key=lambda a: a.step_order):
+                approver_key = str(approver_config.approver_id)
+                if approver_key in seen:
+                    continue
+                seen.add(approver_key)
+                rule_steps.append({
+                    "approver_id": approver_config.approver_id,
+                    "is_required": approver_config.is_required
+                })
+
+        workflow_type = rule.approval_type if rule and rule.approvers else ApprovalType.SEQUENTIAL
+        return workflow_type, hierarchy_steps, rule_steps
 
     def _evaluate_workflow(self, expense):
         steps = self.approval_repo.get_expense_steps(expense.id)
         if not steps:
             return
 
-        # Determine rule type from company
+        hierarchy_steps = [s for s in steps if s.source == ApprovalStepSource.HIERARCHY]
+        rule_steps = [s for s in steps if s.source == ApprovalStepSource.RULE]
         rule = self.approval_repo.get_active_rule(expense.company_id)
-        if not rule:
+
+        if hierarchy_steps:
+            if self._has_required_rejection(hierarchy_steps):
+                self._reject_expense(expense, steps)
+                return
+
+            hierarchy_pending = [s for s in hierarchy_steps if s.status == StepStatus.PENDING]
+            if hierarchy_pending:
+                self._activate_next_sequential_step(hierarchy_steps)
+                return
+
+        if not rule_steps:
+            self.expense_repo.update(expense, status=ExpenseStatus.APPROVED, commit=False)
             return
 
-        total = len(steps)
-        approved_count = sum(1 for s in steps if s.status == StepStatus.APPROVED)
-        rejected_count = sum(1 for s in steps if s.status == StepStatus.REJECTED)
-        pending_count = sum(1 for s in steps if s.status == StepStatus.PENDING)
+        if self._has_required_rejection(rule_steps):
+            self._reject_expense(expense, steps)
+            return
 
-        if rule.approval_type == ApprovalType.SEQUENTIAL:
-            # If a required approver rejects -> reject entire expense
-            for s in steps:
-                if s.status == StepStatus.REJECTED and s.is_required:
-                    self.expense_repo.update(expense, status=ExpenseStatus.REJECTED)
-                    # Skip remaining steps
-                    for remaining in steps:
-                        if remaining.status == StepStatus.PENDING:
-                            self.approval_repo.update_step(remaining, status=StepStatus.SKIPPED, is_active=False)
-                    return
+        workflow_type = rule.approval_type if rule else ApprovalType.SEQUENTIAL
 
-            # Activate next pending step
-            if approved_count > 0 and pending_count > 0:
-                for s in sorted(steps, key=lambda x: x.step_order):
-                    if s.status == StepStatus.PENDING and not s.is_active:
-                        self.approval_repo.update_step(s, is_active=True)
-                        return
+        if workflow_type == ApprovalType.SEQUENTIAL:
+            pending_count = sum(1 for s in rule_steps if s.status == StepStatus.PENDING)
+            if pending_count > 0:
+                self._activate_next_sequential_step(rule_steps)
+                return
 
-            # All done
+            self.expense_repo.update(
+                expense,
+                status=ExpenseStatus.REJECTED if any(s.status == StepStatus.REJECTED for s in rule_steps) else ExpenseStatus.APPROVED,
+                commit=False
+            )
+            return
+
+        if not any(s.is_active for s in rule_steps if s.status == StepStatus.PENDING):
+            for step in rule_steps:
+                if step.status == StepStatus.PENDING:
+                    self.approval_repo.update_step(step, is_active=True, commit=False)
+
+        total = len(rule_steps)
+        approved_count = sum(1 for s in rule_steps if s.status == StepStatus.APPROVED)
+        rejected_count = sum(1 for s in rule_steps if s.status == StepStatus.REJECTED)
+        pending_count = sum(1 for s in rule_steps if s.status == StepStatus.PENDING)
+
+        if workflow_type == ApprovalType.PARALLEL:
             if pending_count == 0:
-                if rejected_count > 0:
-                    self.expense_repo.update(expense, status=ExpenseStatus.REJECTED)
-                else:
-                    self.expense_repo.update(expense, status=ExpenseStatus.APPROVED)
+                self.expense_repo.update(
+                    expense,
+                    status=ExpenseStatus.APPROVED if approved_count > 0 else ExpenseStatus.REJECTED,
+                    commit=False
+                )
+            return
 
-        elif rule.approval_type == ApprovalType.PARALLEL:
-            # Check required approvers
-            for s in steps:
-                if s.status == StepStatus.REJECTED and s.is_required:
-                    self.expense_repo.update(expense, status=ExpenseStatus.REJECTED)
-                    for remaining in steps:
-                        if remaining.status == StepStatus.PENDING:
-                            self.approval_repo.update_step(remaining, status=StepStatus.SKIPPED, is_active=False)
-                    return
+        threshold = (rule.approval_percentage or 50) / 100.0 if rule else 0.5
+        if total and approved_count / total >= threshold:
+            self.expense_repo.update(expense, status=ExpenseStatus.APPROVED, commit=False)
+            self._skip_pending_steps(rule_steps)
+        elif total and rejected_count / total > (1 - threshold):
+            self.expense_repo.update(expense, status=ExpenseStatus.REJECTED, commit=False)
+            self._skip_pending_steps(rule_steps)
 
-            if pending_count == 0:
-                self.expense_repo.update(expense, status=ExpenseStatus.APPROVED if approved_count > 0 else ExpenseStatus.REJECTED)
+    def _has_required_rejection(self, steps):
+        return any(step.status == StepStatus.REJECTED and step.is_required for step in steps)
 
-        elif rule.approval_type == ApprovalType.PERCENTAGE:
-            threshold = (rule.approval_percentage or 50) / 100.0
-            if approved_count / total >= threshold:
-                self.expense_repo.update(expense, status=ExpenseStatus.APPROVED)
-                for remaining in steps:
-                    if remaining.status == StepStatus.PENDING:
-                        self.approval_repo.update_step(remaining, status=StepStatus.SKIPPED, is_active=False)
-            elif rejected_count / total > (1 - threshold):
-                self.expense_repo.update(expense, status=ExpenseStatus.REJECTED)
-                for remaining in steps:
-                    if remaining.status == StepStatus.PENDING:
-                        self.approval_repo.update_step(remaining, status=StepStatus.SKIPPED, is_active=False)
+    def _activate_next_sequential_step(self, steps):
+        active_pending = next((s for s in steps if s.status == StepStatus.PENDING and s.is_active), None)
+        if active_pending:
+            return
+
+        next_pending = next((s for s in sorted(steps, key=lambda x: x.step_order) if s.status == StepStatus.PENDING), None)
+        if next_pending:
+            self.approval_repo.update_step(next_pending, is_active=True, commit=False)
+
+    def _skip_pending_steps(self, steps):
+        for step in steps:
+            if step.status == StepStatus.PENDING:
+                self.approval_repo.update_step(step, status=StepStatus.SKIPPED, is_active=False, commit=False)
+
+    def _reject_expense(self, expense, steps):
+        self.expense_repo.update(expense, status=ExpenseStatus.REJECTED, commit=False)
+        self._skip_pending_steps(steps)
 
     def _format_rule(self, rule):
         return {
             "id": str(rule.id),
             "name": rule.name,
-            "approval_type": rule.approval_type.value if hasattr(rule.approval_type, 'value') else rule.approval_type,
+            "approval_type": rule.approval_type.value if hasattr(rule.approval_type, "value") else rule.approval_type,
             "approval_percentage": rule.approval_percentage,
             "is_active": rule.is_active,
             "approvers": [
